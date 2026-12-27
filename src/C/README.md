@@ -1,0 +1,64 @@
+# 限时餐厅 C 模块（选关、订单、计分与游戏流程）
+
+C 模块负责选关、订单、计时、计分、暂停和结算。可玩场景通过 A 的角色、碰撞和物品系统操作 B 的食材、加工工位和菜谱，用 C 统一驱动时间和出餐。
+
+- A 模块负责角色移动、墙体碰撞和手持物品管理。可玩版复用 A 的玩家与厨房交互代码，并把 Baker 的站立和行走动画接到同一个角色上。
+- B 模块负责食材、餐盘、加工工位和菜谱判断。C 根据 B 返回的菜品判断结果匹配订单并计分。
+
+## 怎么玩
+
+在 Mac 双击「限时餐厅可玩版.app」，选早市或夜市。用 **WASD** 移动，用 **F** 操作附近的工位或交单，用 **Esc** 暂停或继续。靠近的工位会高亮，手里拿着的物品显示在厨房底部。
+
+1. 到领盘处按 F，把餐盘拿到装盘台，再按 F 放下。
+2. 到取生菜处拿生菜，在砧板切好，然后回装盘台把生菜放进盘里。取面包并加到同一个盘里，就做好了素食夹馍。
+3. 空手在装盘台按 F 拿盘，走到绿色出餐口按 F。早市第一单素食夹馍得 25 分。交错时保留餐盘，原因显示在底部。
+4. 肉先切再进炉灶，加热 3 秒可取，满 5 秒烧焦。暂停时炉灶、关卡和订单同时停表。重开会恢复初始场景、物品、订单和分数。
+
+早市 90 秒、目标 80 分。夜市 100 秒、目标 140 分。夜市两张全肉单分别有 28 秒和 38 秒，先交第一张。上一单成功后的 12 秒内再交对，加 5 分。错单和超时中断奖励，暂停保留剩余窗口。
+
+## 代码分工与验证
+
+| 文件 | 职责 |
+| --- | --- |
+| OrderManager / GameSession | 菜谱判定、同菜按出现顺序匹配、有效时间、得分和连单规则。 |
+| RestaurantBoard | 选关、订单、倒计时、反馈和结算。 |
+| KitchenPlay | 键盘操作和四方向帧选择。复用 A 的玩家、碰撞、持物和工位交互，连接 B 的食材加工及 C 的交付。 |
+| cocos/RestaurantLayer | Cocos2d-x 触摸、键盘和绘制，提供可玩场景入口及接入团队厨房的工厂入口。 |
+| preview | 本机 Mac AppKit 启动方式，使用同一套 KitchenPlay。ServeSample.h 仅为测试组装餐盘。 |
+| tests | 独立测试入口，分别构建运行。 |
+
+在 C 模块目录执行以下命令。A_SRC 指向有 KitchenSession.cpp 的目录，B_SRC 指向有 Recipe.cpp 的目录。仓库基线为 [A f18a758](https://github.com/XuZiqing678/cpp-final-project/tree/f18a758193c80db4cdeb62b97886cdb0bb1bd977/PartA_2/PART_A) 和 [B 3275d68](https://github.com/XuZiqing678/cpp-final-project/tree/3275d6833ba095e9872a2e5b307b9f24d619fa78/src/B)。
+
+```bash
+A_SRC="/absolute/path/to/PART_A/src" B_SRC="/absolute/path/to/src/B" bash tests/run.sh
+A_SRC="/absolute/path/to/PART_A/src" B_SRC="/absolute/path/to/src/B" bash tests/run.sh -O2 -DNDEBUG
+A_SRC="/absolute/path/to/PART_A/src" B_SRC="/absolute/path/to/src/B" \
+  BAKER_SHEET="/absolute/path/to/PixelTownsfolk/sheets/Baker.png" \
+  APP_PATH="/absolute/path/to/限时餐厅可玩版.app" bash preview/build-mac.sh
+```
+
+设置 COCOS_ROOT 后，测试脚本还会用引擎头文件编译场景层。键盘测试通过移动和操作键制作两份全肉夹馍，验证了撞墙、动画方向、暂停恢复、重开、错误保留餐盘和夜市 75 分。Mac 构建需要命令行开发工具。
+
+### Cocos2d-x 接入
+
+1. 设计分辨率为 1280×720，使用 SHOW_ALL。添加 C 的 GameSession.cpp、OrderManager.cpp、RestaurantBoard.cpp、KitchenPlay.cpp 和 cocos/RestaurantLayer.cpp。包含目录加入 C、A/src 与 B。添加 A 的五个逻辑源文件与 B 的食材、餐盘、菜谱和切配、烹饪、装盘工位源文件。测试和 Mac 预览分开构建。
+2. 启用 RESTAURANT_ENABLE_PLAYABLE，启动 `restaurant::RestaurantLayer::createPlayableScene()`，并将作者原包中的 Baker.png 放入引擎资源目录的 `characters/baker.png`。启动代码可以在程序进入后台时调用场景层的 `pauseGameplay()`。C 用 UTF-8 编译，B 的原文件按实际编码设置。
+3. 使用队友的 KitchenMap 时，走已有的 `createScene(factory)` 入口。工厂每局创建新厨房，在出餐口触发时先确认距离与手持餐盘，再调用 `ui.deliver(plate)`。只在 Accepted 时清盘并解除持有。工厂可设置 `setKitchenInputPauseHandler`，把停表与角色的按键重置接在一起。厨房根节点由 C 更新，地图与子层不要重复推进加工。
+4. 目前可玩的两关沿用 A 的工位布局，夜市反向布置，并增加了两块障碍。B 的 KitchenMap 仍需完成图形联调。Mac 可运行验证通过，Cocos2d-x 3.17.2 场景层通过编译检查。
+
+### Windows 展示
+
+将本目录的 C++ 源文件接入小组的 Windows Cocos2d-x 工程。按上面的步骤配置场景、A/B 源码和 Baker 资源，在展示电脑上编译并试跑生成的 `.exe`。展示时携带该 Windows 构建及其依赖文件和资源。Mac 的 `.app` 用于本机试玩，`preview/MacPreview.mm` 和 `preview/build-mac.sh` 用于构建 Mac 版本。当前的 Windows 完整构建和实机展示尚待验证。
+
+### Baker 与课程提交
+
+Baker 来自 Anemon Creative 的 Pixel Townsfolk v1.0。原图 192×128，像素帧 32×32。四行是下、左、右、上，每行两帧待机和四帧行走。按照授权使用，公开源码包只提供加载代码与官方来源。作者允许游戏使用和修改，限制单独分发精灵文件。[作者发布页](https://anemoncreative.itch.io/pixel-townsfolk-free-sprites)
+
+AI 辅助用于代码的格式完善。
+
+### 参考来源
+
+- A 模块的角色移动、碰撞、手持物品和工位交互。[小组 A 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/f18a758193c80db4cdeb62b97886cdb0bb1bd977/PartA_2/PART_A/README.md)
+- B 模块分工、菜谱和对象所有权。[小组 B 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/3275d6833ba095e9872a2e5b307b9f24d619fa78/docs/module-B.md)
+- 引擎帧更新与调度。[Cocos2d-x 3.17.2 节点调度](https://github.com/cocos2d/cocos2d-x/blob/1528ea01d2749b4ef65e97f79cffa6135fe13c4d/cocos/2d/CCNode.cpp#L1533-L1560)
+- 订单倒计时与得分反馈设计。[Taste from Another Place](https://github.com/mikegiannako/taste-from-another-place/blob/main/src/orders.cpp)
