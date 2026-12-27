@@ -2,7 +2,7 @@
 # Source from the C module directory. Explicit environment paths take priority.
 a="${A_SRC:-}"
 if [[ -z "$a" ]]; then
-    for candidate in ../A ../../PartA_4/PART_A/src ../../PartA_2/PART_A/src; do
+    for candidate in ../../PART_A/src ../A ../../PartA_4/PART_A/src ../../PartA_2/PART_A/src; do
         if [[ -f "$candidate/KitchenSession.cpp" ]]; then
             a="$candidate"
             break

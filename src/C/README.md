@@ -27,7 +27,7 @@ C 模块负责选关、订单、计时、计分、暂停和结算。可玩场景
 | preview | Mac 与 Windows 独立试玩入口，共用 KitchenPlay。ServeSample.h 仅为测试组装餐盘。 |
 | tests | 独立测试入口，分别构建运行。 |
 
-在 C 模块目录执行以下命令。A_SRC 指向有 KitchenSession.cpp 的目录，B_SRC 指向有 Recipe.cpp 的目录。仓库基线为 [A c215c5e](https://github.com/XuZiqing678/cpp-final-project/tree/c215c5e297a0a6ee157cb77df8de3ebd5d18d72cbb/PartA_4/PART_A) 和 [B da6209a](https://github.com/XuZiqing678/cpp-final-project/tree/da6209af22c671257102306ce97503a488bbaf6d/src/B)。
+在 C 模块目录执行以下命令。A_SRC 指向有 KitchenSession.cpp 的目录，B_SRC 指向有 Recipe.cpp 的目录。仓库基线为 [A d08012d](https://github.com/XuZiqing678/cpp-final-project/tree/d08012ddbfa4573022ef79dd33e3bc24df8f23df/PART_A) 和 [B fef0428](https://github.com/XuZiqing678/cpp-final-project/tree/fef0428bc7f2ecf56647e3791b44af98adce6ce4/src/B)。
 
 ```bash
 A_SRC="/absolute/path/to/PART_A/src" B_SRC="/absolute/path/to/src/B" bash tests/run.sh
@@ -43,14 +43,21 @@ A_SRC="/absolute/path/to/PART_A/src" B_SRC="/absolute/path/to/src/B" \
 
 1. 设计分辨率为 1280×720，使用 SHOW_ALL。添加 C 的 GameSession.cpp、OrderManager.cpp、RestaurantBoard.cpp、KitchenPlay.cpp 和 cocos/RestaurantLayer.cpp。包含目录加入 C、A/src 与 B。添加 A 的五个逻辑源文件与 B 的食材、餐盘、菜谱和切配、烹饪、装盘工位源文件。测试和 Mac 预览分开构建。
 2. 启用 RESTAURANT_ENABLE_PLAYABLE，启动 `restaurant::RestaurantLayer::createPlayableScene()`，并将作者原包中的 Baker.png 放入引擎资源目录的 `characters/baker.png`。启动代码可以在程序进入后台时调用场景层的 `pauseGameplay()`。C 用 UTF-8 编译，B 的原文件按实际编码设置。
-3. 使用队友的正式厨房时，将 `cocos/TeamScene.cpp` 加入项目，加入 `PartA_4/PART_A/cocos` 头文件目录并编译 B 的 KitchenMap.cpp、CounterStation.cpp 和 TrashStation.cpp。引入 `cocos/TeamScene.h`，从 AppDelegate 中调用 `restaurant::createTeamScene()`。将 A 的 `Resources/Baker/` 目录与 B 的厨房图片一起放进引擎资源搜索路径。C 统一推进厨房时钟，使用 A 的操作与交单回调，并显示错误餐盘的原因。
-4. 团队入口目前用 B 的同一张地图运行两套订单。独立可玩入口有早市和夜市两套布局。Mac 可玩版已验证，团队场景通过 Cocos2d-x 3.17.2 头文件编译检查。
+3. 使用队友的正式厨房时，将 `cocos/TeamScene.cpp` 加入项目，加入 `PART_A/cocos` 头文件目录并编译 B 的 KitchenMap.cpp、CounterStation.cpp 和 TrashStation.cpp。引入 `cocos/TeamScene.h`，从 AppDelegate 中调用 `restaurant::createTeamScene()`。将 A 的 `Resources/Baker/` 目录与 B 的厨房图片一起放进引擎资源搜索路径。C 统一推进厨房时钟，使用 A 的操作与交单回调，并显示错误餐盘的原因。
+4. 团队入口将选关编号传给 B 的 `KitchenMap::createMap(KitchenLayout)`。早市加载 `MorningMarket`，夜市加载 `NightMarket`。出生点、工位和碰撞从 B 的地图读取。重开会再创建当前关卡的地图和玩家。
 
 ### Windows 展示
 
 Windows 独立试玩版使用 `preview/windows/build.ps1` 构建。参数 `-ASource` 和 `-BSource` 指向 A、B 的源码目录，`-BakerSheet` 指向作者下载包中的 Baker.png，`-Output` 指向运行包目录。在 Windows 上解压整个运行包，双击 `RestaurantPreview.exe`。同目录须保留 `characters/baker.png`。
 
-正式团队入口的 CMake 工程在 `cocos/windows`，用 `COCOS2DX_ROOT_PATH` 指定含 external 依赖的 Cocos2d-x 3.17.2，用 `GAME_RESOURCES` 指定已准备好的地图、工位贴图和 Baker 帧目录。生成的目标为 `RestaurantTeam`。团队入口已做源文件编译检查，Windows 全量链接和正式地图运行仍需联调。
+正式团队入口的 CMake 工程在 `cocos/windows`。把三个分支合到一个工作目录，保留 A 的 `PART_A`、B 的 `src/B` 与 `resources/B`、C 的 `src/C`。从合并目录根部在 Windows 终端执行：
+
+```powershell
+cmake -S src/C/cocos/windows -B build-win -A x64 -DCOCOS2DX_ROOT_PATH=C:/SDK/cocos2d-x-3.17.2
+cmake --build build-win --config Release
+```
+
+CMake 从 A、B 读取运行资源，也可以用 `GAME_RESOURCES` 指定已合好的资源目录。分开检出三个分支时，可用 `A_ROOT`、`B_SRC`、`B_RESOURCES` 指定来源。生成的目标为 `RestaurantTeam`。团队场景源文件通过 Cocos2d-x 3.17.2 编译检查，Windows 链接及整局实机验收仍需进行。
 
 ### Baker 与课程提交
 
@@ -60,7 +67,7 @@ AI 辅助用于代码的格式完善。
 
 ### 参考来源
 
-- A 模块的角色移动、碰撞、手持物品和工位交互。[小组 A 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/c215c5e297a0a6ee157cb77df8de3ebd5d18d72cbb/PartA_4/PART_A/README.md)
-- B 模块分工、菜谱和对象所有权。[小组 B 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/da6209af22c671257102306ce97503a488bbaf6d/docs/module-B.md)
+- A 模块的角色移动、碰撞、手持物品和工位交互。[小组 A 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/d08012ddbfa4573022ef79dd33e3bc24df8f23df/PART_A/README.md)
+- B 模块分工、菜谱和对象所有权。[小组 B 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/fef0428bc7f2ecf56647e3791b44af98adce6ce4/docs/module-B.md)
 - 引擎帧更新与调度。[Cocos2d-x 3.17.2 节点调度](https://github.com/cocos2d/cocos2d-x/blob/1528ea01d2749b4ef65e97f79cffa6135fe13c4d/cocos/2d/CCNode.cpp#L1533-L1560)
 - 订单倒计时与得分反馈设计。[Taste from Another Place](https://github.com/mikegiannako/taste-from-another-place/blob/main/src/orders.cpp)
