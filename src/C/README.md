@@ -24,7 +24,7 @@ C 模块负责选关、订单、计时、计分、暂停和结算。可玩场景
 | RestaurantBoard | 选关、订单、倒计时、反馈和结算。 |
 | KitchenPlay | 键盘操作和四方向帧选择。复用 A 的玩家、碰撞、持物和工位交互，连接 B 的食材加工及 C 的交付。 |
 | cocos/RestaurantLayer | Cocos2d-x 触摸、键盘和绘制，提供可玩场景入口及接入团队厨房的工厂入口。 |
-| preview | 本机 Mac AppKit 启动方式，使用同一套 KitchenPlay。ServeSample.h 仅为测试组装餐盘。 |
+| preview | Mac 与 Windows 独立试玩入口，共用 KitchenPlay。ServeSample.h 仅为测试组装餐盘。 |
 | tests | 独立测试入口，分别构建运行。 |
 
 在 C 模块目录执行以下命令。A_SRC 指向有 KitchenSession.cpp 的目录，B_SRC 指向有 Recipe.cpp 的目录。仓库基线为 [A c215c5e](https://github.com/XuZiqing678/cpp-final-project/tree/c215c5e297a0a6ee157cb77df8de3ebd5d18d72cbb/PartA_4/PART_A) 和 [B da6209a](https://github.com/XuZiqing678/cpp-final-project/tree/da6209af22c671257102306ce97503a488bbaf6d/src/B)。
@@ -48,7 +48,9 @@ A_SRC="/absolute/path/to/PART_A/src" B_SRC="/absolute/path/to/src/B" \
 
 ### Windows 展示
 
-将本目录的 C++ 源文件接入小组的 Windows Cocos2d-x 工程。按上面的步骤配置场景、A/B 源码和 Baker 资源，在展示电脑上编译并试跑生成的 `.exe`。展示时携带该 Windows 构建及其依赖文件和资源。Mac 的 `.app` 用于本机试玩，`preview/MacPreview.mm` 和 `preview/build-mac.sh` 用于构建 Mac 版本。当前的 Windows 完整构建和实机展示尚待验证。
+Windows 独立试玩版使用 `preview/windows/build.ps1` 构建。参数 `-ASource` 和 `-BSource` 指向 A、B 的源码目录，`-BakerSheet` 指向作者下载包中的 Baker.png，`-Output` 指向运行包目录。在 Windows 上解压整个运行包，双击 `RestaurantPreview.exe`。同目录须保留 `characters/baker.png`。
+
+正式团队入口的 CMake 工程在 `cocos/windows`，用 `COCOS2DX_ROOT_PATH` 指定含 external 依赖的 Cocos2d-x 3.17.2，用 `GAME_RESOURCES` 指定已准备好的地图、工位贴图和 Baker 帧目录。生成的目标为 `RestaurantTeam`。团队入口已做源文件编译检查，Windows 全量链接和正式地图运行仍需联调。
 
 ### Baker 与课程提交
 

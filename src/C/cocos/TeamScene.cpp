@@ -1,6 +1,9 @@
 #include "TeamScene.h"
 
 #include "RestaurantLayer.h"
+#ifdef near
+#undef near
+#endif
 #include "PlayerLayer.h"
 #include "KitchenMap.h"
 
