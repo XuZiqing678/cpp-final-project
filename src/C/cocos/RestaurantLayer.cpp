@@ -122,14 +122,24 @@ void RestaurantLayer::setKitchenInputPauseHandler(std::function<void(bool)> hand
     kitchenInputPause_ = std::move(handler);
 }
 
+void RestaurantLayer::setKitchenLoadError(std::string message) {
+    loadError_ = std::move(message);
+}
+
 bool RestaurantLayer::initBoard(KitchenFactory factory) {
     if (!Layer::init()) return false;
     factory_ = std::move(factory);
     panels_ = DrawNode::create();
     if (!panels_) return false;
     addChild(panels_, 1);
+    auto* files = cocos2d::FileUtils::getInstance();
     const char* chefPath = "characters/baker.png";
-    if (cocos2d::FileUtils::getInstance()->isFileExist(chefPath)) {
+#ifdef RESTAURANT_ENABLE_PLAYABLE
+    if (!playable_ && !files->isFileExist(chefPath)) chefPath = "Baker/0.png";
+#else
+    if (!files->isFileExist(chefPath)) chefPath = "Baker/0.png";
+#endif
+    if (files->isFileExist(chefPath)) {
         chefImage_ = cocos2d::Sprite::create(chefPath, cocos2d::Rect(0, 0, 32, 32));
         if (chefImage_) {
             chefImage_->getTexture()->setAliasTexParameters();
@@ -162,8 +172,22 @@ bool RestaurantLayer::initBoard(KitchenFactory factory) {
             if (playKey(code, key)) playable_->key(key, false);
         };
         getEventDispatcher()->addEventListenerWithSceneGraphPriority(keyboard, this);
-    }
+    } else
 #endif
+    {
+        using Key = cocos2d::EventKeyboard::KeyCode;
+        auto keyboard = cocos2d::EventListenerKeyboard::create();
+        keyboard->onKeyPressed = [this](Key key, cocos2d::Event*) {
+            if (key != Key::KEY_ESCAPE || escapeHeld_) return;
+            escapeHeld_ = true;
+            if (playing()) press(Action::Pause);
+            else if (board_.session().state() == SessionState::Paused) press(Action::Resume);
+        };
+        keyboard->onKeyReleased = [this](Key key, cocos2d::Event*) {
+            if (key == Key::KEY_ESCAPE) escapeHeld_ = false;
+        };
+        getEventDispatcher()->addEventListenerWithSceneGraphPriority(keyboard, this);
+    }
     repaint();
     scheduleUpdate();
     return true;
@@ -185,7 +209,7 @@ void RestaurantLayer::press(Action action) {
             kitchen_->removeFromParent();
             kitchen_ = nullptr;
         }
-        loadFailed_ = false;
+        loadError_.clear();
     }
     board_.press(action);
     if (newRound) {
@@ -198,7 +222,7 @@ void RestaurantLayer::press(Action action) {
             kitchen_->unscheduleUpdate();  // Replaces KitchenMap::scheduleUpdate().
         } else {
             board_.press(Action::Menu);
-            loadFailed_ = true;
+            if (loadError_.empty()) loadError_ = "厨房加载失败，请检查地图和资源";
         }
     } else if (kitchen_ && (action == Action::Pause || action == Action::Resume)) {
         if (kitchenInputPause_) kitchenInputPause_(!playing());
@@ -253,9 +277,9 @@ void RestaurantLayer::repaint() {
             chefImage_->setPosition(box.x + box.w / 2, 720 - box.y - box.h / 2);
         }
     }
-    if (loadFailed_) {
+    if (!loadError_.empty()) {
         view_.tiles.push_back({{100, 215, 1080, 28}, 0xC7452C, 0,
-                              "厨房加载失败，请检查地图和资源", 18, Action::None});
+                              loadError_, 18, Action::None});
     }
     if (kitchen_) kitchen_->setVisible(view_.showKitchen);
     panels_->clear();

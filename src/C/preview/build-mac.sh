@@ -1,13 +1,11 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/.."
-a="${A_SRC:-../../PartA_2/PART_A/src}"
-b="${B_SRC:-../B}"
-if [[ ! -f "$b/Recipe.cpp" && -z "${B_SRC:-}" ]]; then b="../联调依赖/src/B"; fi
+source ./build-paths.sh
 baker="${BAKER_SHEET:-$HOME/Downloads/PixelTownsfolk/sheets/Baker.png}"
 out="${APP_PATH:-../限时餐厅可玩版.app}"
 if [[ ! -f "$a/KitchenSession.cpp" || ! -f "$b/Recipe.cpp" ]]; then
-    echo "请用 A_SRC 和 B_SRC 指定 A 和 B 源码目录。" >&2
+    echo "请用 A_SRC 和 B_SRC 指定 A 和 B 源码目录。A 最新仓库路径为 PartA_4/PART_A/src。" >&2
     exit 1
 fi
 if ! sips -g format -g pixelWidth -g pixelHeight "$baker" | awk '

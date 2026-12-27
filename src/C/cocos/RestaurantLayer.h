@@ -33,6 +33,7 @@ public:
     void pauseGameplay();
     // The factory can register its input latch reset for the current round.
     void setKitchenInputPauseHandler(std::function<void(bool)> handler);
+    void setKitchenLoadError(std::string message);
     void update(float dt) override;
 
 private:
@@ -49,7 +50,8 @@ private:
     cocos2d::Sprite* chefImage_ = nullptr;
     std::vector<cocos2d::Label*> labels_;
     float sincePaint_ = 0;
-    bool loadFailed_ = false;
+    std::string loadError_;
+    bool escapeHeld_ = false;
 #ifdef RESTAURANT_ENABLE_PLAYABLE
     std::unique_ptr<KitchenPlay> playable_;
 #endif

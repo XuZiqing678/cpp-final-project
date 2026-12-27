@@ -27,7 +27,7 @@ C 模块负责选关、订单、计时、计分、暂停和结算。可玩场景
 | preview | 本机 Mac AppKit 启动方式，使用同一套 KitchenPlay。ServeSample.h 仅为测试组装餐盘。 |
 | tests | 独立测试入口，分别构建运行。 |
 
-在 C 模块目录执行以下命令。A_SRC 指向有 KitchenSession.cpp 的目录，B_SRC 指向有 Recipe.cpp 的目录。仓库基线为 [A f18a758](https://github.com/XuZiqing678/cpp-final-project/tree/f18a758193c80db4cdeb62b97886cdb0bb1bd977/PartA_2/PART_A) 和 [B 3275d68](https://github.com/XuZiqing678/cpp-final-project/tree/3275d6833ba095e9872a2e5b307b9f24d619fa78/src/B)。
+在 C 模块目录执行以下命令。A_SRC 指向有 KitchenSession.cpp 的目录，B_SRC 指向有 Recipe.cpp 的目录。仓库基线为 [A c215c5e](https://github.com/XuZiqing678/cpp-final-project/tree/c215c5e297a0a6ee157cb77df8de3ebd5d18d72cbb/PartA_4/PART_A) 和 [B da6209a](https://github.com/XuZiqing678/cpp-final-project/tree/da6209af22c671257102306ce97503a488bbaf6d/src/B)。
 
 ```bash
 A_SRC="/absolute/path/to/PART_A/src" B_SRC="/absolute/path/to/src/B" bash tests/run.sh
@@ -37,14 +37,14 @@ A_SRC="/absolute/path/to/PART_A/src" B_SRC="/absolute/path/to/src/B" \
   APP_PATH="/absolute/path/to/限时餐厅可玩版.app" bash preview/build-mac.sh
 ```
 
-设置 COCOS_ROOT 后，测试脚本还会用引擎头文件编译场景层。键盘测试通过移动和操作键制作两份全肉夹馍，验证了撞墙、动画方向、暂停恢复、重开、错误保留餐盘和夜市 75 分。Mac 构建需要命令行开发工具。
+合并后的工程可自动识别新版 A 路径。只运行 C 规则测试时，显式使用 `bash tests/run.sh --logic-only`。设置 COCOS_ROOT 后，测试脚本还会用引擎头文件编译场景层。键盘测试通过移动和操作键制作两份全肉夹馍，验证了撞墙、动画方向、暂停恢复、重开、错误保留餐盘和夜市 75 分。Mac 构建需要命令行开发工具。
 
 ### Cocos2d-x 接入
 
 1. 设计分辨率为 1280×720，使用 SHOW_ALL。添加 C 的 GameSession.cpp、OrderManager.cpp、RestaurantBoard.cpp、KitchenPlay.cpp 和 cocos/RestaurantLayer.cpp。包含目录加入 C、A/src 与 B。添加 A 的五个逻辑源文件与 B 的食材、餐盘、菜谱和切配、烹饪、装盘工位源文件。测试和 Mac 预览分开构建。
 2. 启用 RESTAURANT_ENABLE_PLAYABLE，启动 `restaurant::RestaurantLayer::createPlayableScene()`，并将作者原包中的 Baker.png 放入引擎资源目录的 `characters/baker.png`。启动代码可以在程序进入后台时调用场景层的 `pauseGameplay()`。C 用 UTF-8 编译，B 的原文件按实际编码设置。
-3. 使用队友的 KitchenMap 时，走已有的 `createScene(factory)` 入口。工厂每局创建新厨房，在出餐口触发时先确认距离与手持餐盘，再调用 `ui.deliver(plate)`。只在 Accepted 时清盘并解除持有。工厂可设置 `setKitchenInputPauseHandler`，把停表与角色的按键重置接在一起。厨房根节点由 C 更新，地图与子层不要重复推进加工。
-4. 目前可玩的两关沿用 A 的工位布局，夜市反向布置，并增加了两块障碍。B 的 KitchenMap 仍需完成图形联调。Mac 可运行验证通过，Cocos2d-x 3.17.2 场景层通过编译检查。
+3. 使用队友的正式厨房时，将 `cocos/TeamScene.cpp` 加入项目，加入 `PartA_4/PART_A/cocos` 头文件目录并编译 B 的 KitchenMap.cpp、CounterStation.cpp 和 TrashStation.cpp。引入 `cocos/TeamScene.h`，从 AppDelegate 中调用 `restaurant::createTeamScene()`。将 A 的 `Resources/Baker/` 目录与 B 的厨房图片一起放进引擎资源搜索路径。C 统一推进厨房时钟，使用 A 的操作与交单回调，并显示错误餐盘的原因。
+4. 团队入口目前用 B 的同一张地图运行两套订单。独立可玩入口有早市和夜市两套布局。Mac 可玩版已验证，团队场景通过 Cocos2d-x 3.17.2 头文件编译检查。
 
 ### Windows 展示
 
@@ -58,7 +58,7 @@ AI 辅助用于代码的格式完善。
 
 ### 参考来源
 
-- A 模块的角色移动、碰撞、手持物品和工位交互。[小组 A 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/f18a758193c80db4cdeb62b97886cdb0bb1bd977/PartA_2/PART_A/README.md)
-- B 模块分工、菜谱和对象所有权。[小组 B 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/3275d6833ba095e9872a2e5b307b9f24d619fa78/docs/module-B.md)
+- A 模块的角色移动、碰撞、手持物品和工位交互。[小组 A 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/c215c5e297a0a6ee157cb77df8de3ebd5d18d72cbb/PartA_4/PART_A/README.md)
+- B 模块分工、菜谱和对象所有权。[小组 B 模块说明](https://github.com/XuZiqing678/cpp-final-project/blob/da6209af22c671257102306ce97503a488bbaf6d/docs/module-B.md)
 - 引擎帧更新与调度。[Cocos2d-x 3.17.2 节点调度](https://github.com/cocos2d/cocos2d-x/blob/1528ea01d2749b4ef65e97f79cffa6135fe13c4d/cocos/2d/CCNode.cpp#L1533-L1560)
 - 订单倒计时与得分反馈设计。[Taste from Another Place](https://github.com/mikegiannako/taste-from-another-place/blob/main/src/orders.cpp)
