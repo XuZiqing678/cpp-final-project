@@ -2,6 +2,8 @@
 #include "Ingredient.h"
 #include "Plate.h"
 
+enum class RecipeCheckResult { Valid, Invalid, Burnt };
+
 struct RecipeRequirement
 {
     int meatCount;
@@ -23,6 +25,7 @@ private:
     RecipeRequirement allMeatRoujiamo = { 1,0,1 };//全荤肉夹馍
 
 public:
+    RecipeCheckResult identifyRecipe(const Plate& plate, RecipeType& result) const;
 
     bool checkIngredientAmount(const RecipeRequirement& recipeTarget, const Plate& plate)const;//检查菜品食材数量是否匹配
     bool checkIngredientState(const Plate& plate)const;

@@ -13,3 +13,20 @@ bool ChoppingStation::chopIngredient (Ingredient& ingredient)
     release();//切配完毕，释放工位
     return true;
 }
+bool ChoppingStation::placeIngredient(Ingredient& ingredient)
+{
+    if (currentIngredient || ingredient.isPlated() || !chopIngredient(ingredient))
+        return false;
+    currentIngredient = &ingredient;
+    occupy();
+    return true;
+}
+
+Ingredient* ChoppingStation::takeIngredient()
+{
+    auto result = currentIngredient;
+    if (!result) return nullptr;
+    currentIngredient = nullptr;
+    release();
+    return result;
+}

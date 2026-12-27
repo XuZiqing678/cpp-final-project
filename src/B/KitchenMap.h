@@ -2,11 +2,11 @@
 
 
 #include "cocos2d.h"
-#include "ModuleB/CounterStation.h"
-#include "ModuleB/ChoppingStation.h"
-#include "ModuleB/CookingStation.h"
-#include "ModuleB/TrashStation.h"
-#include "ModuleB/Recipe.h"
+#include "CounterStation.h"
+#include "ChoppingStation.h"
+#include "CookingStation.h"
+#include "TrashStation.h"
+#include "Recipe.h"
 #include <vector>
 
 class KitchenMap : public cocos2d::Layer

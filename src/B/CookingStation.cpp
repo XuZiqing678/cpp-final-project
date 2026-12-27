@@ -53,3 +53,8 @@ bool CookingStation:: takeIngredient()//拿走食材释放工位
     release();//释放工位
     return true;
 }
+Ingredient* CookingStation::takeIngredientPtr()
+{
+    auto result = currentIngredient;
+    return takeIngredient() ? result : nullptr;
+}

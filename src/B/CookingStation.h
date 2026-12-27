@@ -10,6 +10,8 @@ private:
     static constexpr float BURN_TIME = 5.0f;//食材烧焦时间下限
     bool cookingFinished = false;///加热是否完成
 public:
+    Ingredient* getIngredient() const { return currentIngredient; }
+    Ingredient* takeIngredientPtr();
 
     CookingStation();//构造函数初始化
     

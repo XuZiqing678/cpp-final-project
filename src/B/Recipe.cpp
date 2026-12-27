@@ -92,3 +92,16 @@ bool Recipe:: checkRecipe(const RecipeType& recipeType, const Plate& plate)const
     return false;//传入的枚举值无效，返回false
 
 }
+RecipeCheckResult Recipe::identifyRecipe(const Plate& plate, RecipeType& result) const
+{
+    for (auto item : plate.getIngredients())
+        if (item->isBurnt()) return RecipeCheckResult::Burnt;
+    for (auto type : {RecipeType::MeatAndVegetableRoujiamo, RecipeType::VeganRoujiamo,
+                      RecipeType::AllMeatRoujiamo}) {
+        if (checkRecipe(type, plate)) {
+            result = type;
+            return RecipeCheckResult::Valid;
+        }
+    }
+    return RecipeCheckResult::Invalid;
+}
