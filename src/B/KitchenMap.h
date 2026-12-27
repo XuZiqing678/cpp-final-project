@@ -9,11 +9,14 @@
 #include "Recipe.h"
 #include <vector>
 
+enum class KitchenLayout { MorningMarket, NightMarket };
+
 class KitchenMap : public cocos2d::Layer
 {
 public:
     // 创建厨房地图
-    static KitchenMap* createMap();
+    static KitchenMap* createMap(KitchenLayout layout = KitchenLayout::MorningMarket);
+    cocos2d::Vec2 getPlayerSpawn(bool secondPlayer) const;
 
     // 初始化地图
     virtual bool init() override;
@@ -22,6 +25,7 @@ public:
     struct CounterBinding
     {
         int id;                    // 工位编号
+        cocos2d::Vec2 interactionPosition;
         cocos2d::Vec2 position;     // 工位坐标
         CounterStation station;    // 对应的逻辑对象
 
@@ -62,7 +66,16 @@ public:
     std::vector<Ingredient*> discardPlate(Plate& plate);
 
     // 从取盘区获取空餐盘
-    Plate* takePlateFromSupply();
+    cocos2d::Vec2 getChoppingPosition() const { return choppingPosition; }
+    cocos2d::Vec2 getCookingInteractionPosition() const;
+    cocos2d::Vec2 getTrashPosition() const;
+    cocos2d::Vec2 getDeliveryPosition() const;
+    cocos2d::Rect getWalkableBounds() const;
+    const std::vector<cocos2d::Rect>& getObstacles() const { return obstacles; }
+    ChoppingStation& getChoppingStation() { return choppingStation; }
+    CookingStation& getCookingStation() { return cookingStation; }
+    TrashStation& getTrashStation() { return trashStation; }
+    void refreshCookingVisual();
     // 获取取盘区位置
     cocos2d::Vec2 getPlateSupplyPosition() const;
 
@@ -87,6 +100,8 @@ private:
 
     // 绘制厨房家具
     void createFurniture();
+    void createNightMarketFurniture();
+    KitchenLayout layout = KitchenLayout::MorningMarket;
 
     void addFurniture(
         const std::string& fileName,
@@ -110,6 +125,7 @@ private:
 
     // 保存所有普通台面
     std::vector<CounterBinding> counters;
+    std::vector<cocos2d::Rect> obstacles;
 
     // 注册一个普通台面
     void registerCounter(float x, float y);
@@ -132,6 +148,7 @@ private:
     // 加工工位上的食材显示位置
     cocos2d::Vec2 choppingPosition;
     cocos2d::Vec2 cookingPosition;
+    cocos2d::Vec2 cookingInteractionPosition;
 
     // 食材显示节点
     cocos2d::Node* choppingVisual = nullptr;

@@ -4,9 +4,12 @@
 USING_NS_CC;
 
 // 创建地图对象
-KitchenMap* KitchenMap::createMap()
+KitchenMap* KitchenMap::createMap(KitchenLayout layout)
 {
     KitchenMap* map = new (std::nothrow) KitchenMap();
+
+    if (map)
+        map->layout = layout;
 
     if (map && map->init())
     {
@@ -26,7 +29,10 @@ bool KitchenMap::init()
 
     createFloor();
     createWalls();
-    createFurniture();
+    if (layout == KitchenLayout::NightMarket)
+        createNightMarketFurniture();
+    else
+        createFurniture();
     createUtilityStations();
 
     //runCounterVisualTest();
@@ -58,6 +64,8 @@ void KitchenMap::createFloor()
             auto floor = Sprite::create("floor.png");
 
             floor->setScale(1.03f);
+            if (layout == KitchenLayout::NightMarket)
+                floor->setColor(Color3B(178, 188, 224));
 
             floor->setPosition(Vec2(origin.x + i * tileSize + tileSize / 2, origin.y + j * tileSize + tileSize / 2));
 
@@ -85,6 +93,9 @@ void KitchenMap::createWalls()
 
         wall->setPosition(Vec2(origin.x + i * tileSize + tileSize / 2, origin.y + visibleSize.height - tileSize / 2 ));
 
+        const auto center = wall->getPosition();
+        obstacles.emplace_back(center.x - tileSize / 2, center.y - tileSize / 2,
+                               tileSize, tileSize);
         this->addChild(wall, 1);
     }
 
@@ -95,6 +106,9 @@ void KitchenMap::createWalls()
 
         wall->setPosition(Vec2(origin.x + tileSize / 2, origin.y + j * tileSize + tileSize / 2));
 
+        const auto center = wall->getPosition();
+        obstacles.emplace_back(center.x - tileSize / 2, center.y - tileSize / 2,
+                               tileSize, tileSize);
         this->addChild(wall, 1);
     }
 
@@ -108,6 +122,9 @@ void KitchenMap::createWalls()
             origin.y + j * tileSize + tileSize / 2
         ));
 
+        const auto center = wall->getPosition();
+        obstacles.emplace_back(center.x - tileSize / 2, center.y - tileSize / 2,
+                               tileSize, tileSize);
         this->addChild(wall, 1);
     }
 }
@@ -126,6 +143,11 @@ void KitchenMap::createFurniture()
     const float rightX = origin.x + visibleSize.width - 96;
     const float topY = origin.y + visibleSize.height - 64;
     const float bottomY = origin.y + 64;
+    choppingPosition = Vec2(origin.x + 416, topY + 4);
+    cookingPosition = Vec2(origin.x + 864, topY + 25);
+    cookingInteractionPosition = Vec2(cookingPosition.x, topY - 56);
+    obstacles.emplace_back(leftX - 32, topY - 24, 64, 64);
+    obstacles.emplace_back(origin.x + 832, topY - 24, 64, 64);
 
     // 上方柜子和台面
     for (int i = 2; i < 19; ++i)
@@ -183,6 +205,9 @@ void KitchenMap::createFurniture()
         bool isOrdinary = (i != 4 && i != 9);
 
         addWorktop(x, bottomY, false, isOrdinary);
+        // The corner counter is approached from the aisle to its upper right.
+        if (i == 1)
+            counters.back().interactionPosition += Vec2(24, 16);
     }
 
     // 砧板  向上移动，使其位于台面上
@@ -204,6 +229,46 @@ void KitchenMap::createFurniture()
     addFurniture("bread.png",leftX, origin.y + 384 + foodOffsetY,4, 1.5f);
 }
 
+
+void KitchenMap::createNightMarketFurniture()
+{
+    const auto director = Director::getInstance();
+    const auto origin = director->getVisibleOrigin();
+    const float middleX = origin.x + director->getVisibleSize().width / 2;
+    const float prepX = middleX - 288;
+    const float stoveX = middleX + 224;
+    const float prepY = origin.y + 424;
+    const float stoveY = origin.y + 456;
+    const float islandY = origin.y + 304;
+
+    choppingPosition = Vec2(prepX, prepY);
+    cookingPosition = Vec2(stoveX, stoveY + 25);
+    cookingInteractionPosition = Vec2(stoveX, stoveY - 56);
+
+    addWorktop(prepX, prepY, false, false);
+    addFurniture("cuttingboard.png", prepX, prepY + 32, 4, 1.2f);
+    obstacles.emplace_back(stoveX - 32, stoveY - 24, 64, 48);
+    addFurniture("stove.png", stoveX, stoveY, 4, 1.7f);
+
+    for (int offset : {-96, -32, 32, 96})
+        addWorktop(middleX + offset, islandY);
+    for (int offset : {-192, -128, 128, 192})
+        addWorktop(middleX + offset, origin.y + 128);
+
+    const IngredientType ingredients[] = {
+        IngredientType::Bread, IngredientType::Meat, IngredientType::Lettuce
+    };
+    const char* sprites[] = {"bread.png", "meat.png", "lettuce.png"};
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto position = getIngredientSupplyPosition(ingredients[i]);
+        addWorktop(position.x, position.y, false, false);
+        addFurniture(sprites[i], position.x, position.y, 4, 1.5f);
+    }
+
+    const auto plate = getPlateSupplyPosition();
+    addWorktop(plate.x, plate.y, false, false);
+}
 
 void KitchenMap::addFurniture(
     const std::string& fileName,
@@ -234,6 +299,10 @@ void KitchenMap::addWorktop(
     bool isOrdinary
 )
 {
+    obstacles.emplace_back(x - 32, y - 24, 64, 48);
+    if (isOrdinary)
+        registerCounter(x, y);
+
     auto worktop = Sprite::create("worktop.png");
 
     if (worktop == nullptr)
@@ -255,10 +324,7 @@ void KitchenMap::addWorktop(
     this->addChild(worktop, 3);
 
     // 只有普通台面才注册 CounterStation
-    if (isOrdinary)
-    {
-        registerCounter(x, y);
-    }
+
 }
 
 
@@ -289,7 +355,7 @@ void KitchenMap::createUtilityStations()
         Color4F(1.0f, 1.0f, 1.0f, 1.0f)
     );
 
-    plate->setPosition(Vec2(origin.x + 288, origin.y + 64));
+    plate->setPosition(getPlateSupplyPosition());
 
     this->addChild(plate, 4);
 
@@ -329,7 +395,7 @@ void KitchenMap::createUtilityStations()
         3.0f,
         Color4F::WHITE
     );
-    delivery->setPosition(Vec2(origin.x + 608, origin.y + 64));
+    delivery->setPosition(getDeliveryPosition());
 
     this->addChild(delivery, 4);
 
@@ -365,10 +431,73 @@ void KitchenMap::createUtilityStations()
         Color4F(0.12f, 0.14f, 0.16f, 1.0f)
     );
 
-    trash->setPosition(Vec2(origin.x + 1116, origin.y + 64));
+    trash->setPosition(getTrashPosition());
 
     this->addChild(trash, 4);
+    const auto bin = getTrashPosition();
+    obstacles.emplace_back(bin.x - 25, bin.y - 25, 50, 50);
 }
+Vec2 KitchenMap::getPlateSupplyPosition() const
+{
+    const auto position = layout == KitchenLayout::NightMarket ? Vec2(256, 128) : Vec2(288, 64);
+    return Director::getInstance()->getVisibleOrigin() + position;
+}
+
+Vec2 KitchenMap::getCookingInteractionPosition() const
+{
+    return cookingInteractionPosition;
+}
+
+Vec2 KitchenMap::getDeliveryPosition() const
+{
+    const auto director = Director::getInstance();
+    const auto position = layout == KitchenLayout::NightMarket
+        ? Vec2(director->getVisibleSize().width - 192, 128)
+        : Vec2(608, 64);
+    return director->getVisibleOrigin() + position;
+}
+
+Rect KitchenMap::getWalkableBounds() const
+{
+    auto director = Director::getInstance();
+    auto origin = director->getVisibleOrigin();
+    auto size = director->getVisibleSize();
+    return Rect(origin.x, origin.y + 64, size.width, size.height - 64);
+}
+
+Vec2 KitchenMap::getTrashPosition() const
+{
+    const auto position = layout == KitchenLayout::NightMarket ? Vec2(144, 128) : Vec2(1116, 64);
+    return Director::getInstance()->getVisibleOrigin() + position;
+}
+
+Vec2 KitchenMap::getIngredientSupplyPosition(IngredientType type) const
+{
+    float y = 384;
+    if (type == IngredientType::Meat)
+        y = 448;
+    else if (type == IngredientType::Lettuce)
+        y = 512;
+    const auto director = Director::getInstance();
+    const auto position = layout == KitchenLayout::NightMarket
+        ? Vec2(director->getVisibleSize().width - 160, y - 84)
+        : Vec2(96, y - 70);
+    return director->getVisibleOrigin() + position;
+}
+
+Vec2 KitchenMap::getPlayerSpawn(bool secondPlayer) const
+{
+    const float x = layout == KitchenLayout::NightMarket ? 416 : 200;
+    return Director::getInstance()->getVisibleOrigin()
+        + Vec2(x + (secondPlayer ? 60 : 0), 200);
+}
+
+void KitchenMap::refreshCookingVisual()
+{
+    refreshProcessingVisual(cookingVisual, cookingStation.getIngredient(), cookingPosition);
+    refreshCookingProgress();
+}
+
 void KitchenMap::registerCounter(float x, float y)
 {
     // 在 vector 末尾创建一个新的台面对象
@@ -382,6 +511,7 @@ void KitchenMap::registerCounter(float x, float y)
 
     // 记录台面坐标
     counter.position = Vec2(x, y);
+    counter.interactionPosition = counter.position;
 
     counter.itemVisual = nullptr;
 
@@ -656,37 +786,18 @@ void KitchenMap::runCounterVisualTest()
 
 void KitchenMap::createProcessingUI()
 {
-    auto visibleSize =Director::getInstance()->getVisibleSize();
-
-    auto origin =Director::getInstance()->getVisibleOrigin();
-
-    const float topY =origin.y + visibleSize.height - 64;
-
-    // 砧板上的食材显示位置
-    choppingPosition = Vec2(origin.x + 416,topY + 4);
-
-    // 炉灶上的食材显示位置
-    cookingPosition = Vec2(origin.x + 864,topY + 25);
-
-    // 创建加热进度条
     cookingProgress = DrawNode::create();
-
-    cookingProgress->setPosition(Vec2(origin.x + 864, topY - 70));
-
+    cookingProgress->setPosition(cookingInteractionPosition + Vec2(0, -14));
     this->addChild(cookingProgress, 6);
+    cookingProgress->setVisible(false);
 
-    // 创建加热状态文字
-    cookingStatus = Label::createWithTTF("COOKING","fonts/Marker Felt.ttf", 16);
-
+    cookingStatus = Label::createWithTTF("COOKING", "fonts/Marker Felt.ttf", 16);
     if (cookingStatus != nullptr)
     {
-        cookingStatus->setPosition(Vec2(origin.x + 864, topY - 88));
-
+        cookingStatus->setPosition(cookingInteractionPosition + Vec2(0, -32));
         this->addChild(cookingStatus, 6);
         cookingStatus->setVisible(false);
     }
-
-    cookingProgress->setVisible(false);
 }
 
 void KitchenMap::refreshProcessingVisual(
