@@ -1,45 +1,18 @@
-# cpp-final-project
+# 限时餐厅
 
-2026 年《程序设计范式》期末项目（第二题：限时餐厅）
+2026 年《程序设计范式》期末项目（第二题）
 
-## 一、项目简介
+- [A 玩家与操作](PART_A/README.md)
+- [B 厨房、早市地图和夜市地图](docs/module-B-maps.md)
+- [C 选关、订单与游戏流程](src/C/README.md)
 
-本项目为《程序设计范式》课程期末小组项目，题目为“限时餐厅”。
+## Windows 正式版
 
-项目通过模拟餐厅中的食材处理、烹饪、装盘等操作，实现一个具有一定游戏流程和交互功能的餐厅模拟游戏。
+在 Visual Studio 安装 C++ 桌面开发工具。准备完整的 Cocos2d-x 3.17.2 SDK 和 CMake。在项目根目录运行以下命令，按实际安装位置替换 SDK 路径。官方 Windows 依赖使用 Win32。
 
-## 二、项目分工
-
-本项目由三名成员共同完成，按照功能划分为三个模块：
-
-- **A 部分**：待补充。
-- **B 部分**：负责食材、工位、餐盘、菜谱及垃圾桶等相关功能。
-- **C 部分**：待补充。
-
-具体模块说明和接口将在开发过程中逐步完善。
-
-## 三、项目目录结构
-
-```text
-cpp-final-project/
-├── src/
-│   ├── A/
-│   ├── B/
-│   └── C/
-├── tests/
-│   └── B/
-├── docs/
-│   └── module-B.md
-└── README.md
+```powershell
+cmake -S src/C/cocos/windows -B build-win -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCOCOS2DX_ROOT_PATH=C:/SDK/cocos2d-x-3.17.2
+cmake --build build-win --config Release
 ```
 
-## 四、开发说明
-
-1. 各成员在自己的功能分支上进行开发。
-2. 完成阶段性工作后，将代码提交并推送到 GitHub。
-3. 模块整合前，先检查各部分的接口和依赖关系。
-4. 最终通过 Pull Request 将各功能分支合并到主分支。
-
-## 五、模块文档
-
-- [B 部分模块说明](docs/module-B.md)
+运行生成的 RestaurantTeam.exe，并保留同目录的 DLL 和 Resources。菜单可选早市或夜市。使用 WASD 移动、F 操作、Esc 暂停。

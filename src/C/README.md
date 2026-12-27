@@ -53,11 +53,11 @@ Windows 独立试玩版使用 `preview/windows/build.ps1` 构建。参数 `-ASou
 正式团队入口的 CMake 工程在 `cocos/windows`。把三个分支合到一个工作目录，保留 A 的 `PART_A`、B 的 `src/B` 与 `resources/B`、C 的 `src/C`。从合并目录根部在 Windows 终端执行：
 
 ```powershell
-cmake -S src/C/cocos/windows -B build-win -A x64 -DCOCOS2DX_ROOT_PATH=C:/SDK/cocos2d-x-3.17.2
+cmake -S src/C/cocos/windows -B build-win -A Win32 -DCOCOS2DX_ROOT_PATH=C:/SDK/cocos2d-x-3.17.2
 cmake --build build-win --config Release
 ```
 
-CMake 从 A、B 读取运行资源，也可以用 `GAME_RESOURCES` 指定已合好的资源目录。分开检出三个分支时，可用 `A_ROOT`、`B_SRC`、`B_RESOURCES` 指定来源。生成的目标为 `RestaurantTeam`。团队场景源文件通过 Cocos2d-x 3.17.2 编译检查，Windows 链接及整局实机验收仍需进行。
+CMake 从 A、B 读取运行资源，也可以用 `GAME_RESOURCES` 指定已合好的资源目录。分开检出三个分支时，可用 `A_ROOT`、`B_SRC`、`B_RESOURCES` 指定来源。Cocos2d-x 3.17.2 官方 Windows 预编译依赖使用 Win32。生成的目标为 `RestaurantTeam`。团队场景源文件通过 Cocos2d-x 3.17.2 编译检查，Windows 链接及整局实机验收仍需进行。
 
 ### Baker 与课程提交
 
